@@ -102,10 +102,13 @@ function serializeBatch(b: {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, billing, session } = await authenticate.admin(request);
 
+  const isTestBilling =
+    process.env.SHOPIFY_BILLING_TEST === "true" ||
+    process.env.NODE_ENV !== "production";
   const [billingCheck, productsRes] = await Promise.all([
     billing.check({
       plans: [STARTER_PLAN, GROWTH_PLAN],
-      isTest: process.env.NODE_ENV !== "production",
+      isTest: isTestBilling,
     }),
     admin.graphql(
       `#graphql

@@ -10,9 +10,12 @@ import { syncPlanFromShopifySubscriptions } from "../services/credits.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
+  const isTestBilling =
+    process.env.SHOPIFY_BILLING_TEST === "true" ||
+    process.env.NODE_ENV !== "production";
   const billingCheck = await billing.check({
     plans: [STARTER_PLAN, GROWTH_PLAN],
-    isTest: process.env.NODE_ENV !== "production",
+    isTest: isTestBilling,
   });
 
   const activeNames = billingCheck.appSubscriptions.map((sub) => sub.name);
@@ -21,7 +24,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     plan,
     plans: [PLAN_CATALOG.free, PLAN_CATALOG.starter, PLAN_CATALOG.growth],
-    isTestBilling: process.env.NODE_ENV !== "production",
+    isTestBilling,
   };
 };
 
@@ -39,10 +42,16 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   if (!planName) return { error: "Invalid plan selection." };
 
-  const appUrl = process.env.SHOPIFY_APP_URL || "";
+  const appUrl =
+    process.env.SHOPIFY_APP_URL?.trim() ||
+    process.env.RENDER_EXTERNAL_URL?.trim() ||
+    "";
+  const isTestBilling =
+    process.env.SHOPIFY_BILLING_TEST === "true" ||
+    process.env.NODE_ENV !== "production";
   await billing.request({
     plan: planName,
-    isTest: process.env.NODE_ENV !== "production",
+    isTest: isTestBilling,
     returnUrl: appUrl ? `${appUrl}/app/billing` : undefined,
   });
 

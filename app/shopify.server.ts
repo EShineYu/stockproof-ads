@@ -11,12 +11,17 @@ import { GROWTH_PLAN, PLAN_CATALOG, STARTER_PLAN } from "./services/plans";
 
 export { GROWTH_PLAN, PLAN_CATALOG, STARTER_PLAN };
 
+export const resolvedAppUrl =
+  process.env.SHOPIFY_APP_URL?.trim() ||
+  process.env.RENDER_EXTERNAL_URL?.trim() ||
+  "https://example.com";
+
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
   apiVersion: ApiVersion.October26,
   scopes: process.env.SCOPES?.split(",") || ["read_products"],
-  appUrl: process.env.SHOPIFY_APP_URL || "",
+  appUrl: resolvedAppUrl,
   authPathPrefix: "/auth",
   sessionStorage: new PrismaSessionStorage(prisma),
   distribution: AppDistribution.AppStore,
