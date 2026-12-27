@@ -163,16 +163,19 @@ function renderVisualBox(
       {
         style: {
           display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
           width: "100%",
           height: `${heightPx}px`,
           borderRadius: "24px",
           overflow: "hidden",
+          backgroundColor: "#FFFFFF",
           border: darkTheme ? "2px solid rgba(255,255,255,0.14)" : "1px solid rgba(17,24,39,0.12)",
         },
       },
       React.createElement("img", {
         src: imgSrc,
-        style: { width: "100%", height: "100%", objectFit: "cover" },
+        style: { width: "100%", height: "100%", objectFit: "contain" },
       }),
     );
   }

@@ -101,9 +101,9 @@ function buildStructuredFallback(
   const title = cleanText(product.title, 48) || "Featured Product";
   const brand = cleanText(product.vendor, 28) || "Store Favorite";
   const sentences = extractSentences(product.description);
-  const primaryBenefit = sentences[0] || `Designed to upgrade your daily routine with ${title}.`;
-  const secondBenefit = sentences[1] || "Built for reliable everyday use and clean finish.";
-  const thirdBenefit = sentences[2] || "Ready to ship directly from active store inventory.";
+  const primaryBenefit = sentences[0] || `Built to upgrade your daily routine`;
+  const secondBenefit = sentences[1] || "Reliable everyday quality & finish";
+  const thirdBenefit = sentences[2] || "Ships fast from active inventory";
   const savingsBadge = offerNote
     ? cleanText(offerNote, 28).toUpperCase()
     : computeSavingsBadge(product.price, product.compareAtPrice, product.currencyCode);
