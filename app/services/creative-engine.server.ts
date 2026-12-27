@@ -57,7 +57,7 @@ export interface GeneratedCreativePack {
     passed: boolean;
     findings: ComplianceFinding[];
   };
-  generatorSource: "gemini" | "openai" | "structured";
+  generatorSource: "gemini" | "openai" | "zhipu" | "structured";
 }
 
 function cleanText(input: string | undefined | null, maxLen: number): string {
@@ -244,12 +244,13 @@ async function callOptionalLLM(
   reviewQuote: string,
   offerNote: string,
 ): Promise<{
-  source: "gemini" | "openai";
+  source: "gemini" | "openai" | "zhipu";
   data: { variants: AdCreativeVariant[]; slides: CarouselSlide[]; adCopy: AdCopyPack };
 } | null> {
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
-  if (!geminiKey && !openaiKey) return null;
+  const zhipuKey = process.env.ZHIPU_API_KEY?.trim();
+  if (!geminiKey && !openaiKey && !zhipuKey) return null;
 
   const prompt = `You are a senior DTC performance marketer writing compliant Meta/TikTok/Pinterest ad creatives for a real Shopify merchant.
 CRITICAL RULES:
@@ -343,6 +344,34 @@ Return ONLY raw valid JSON matching:
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.variants) && parsed.variants.length === 4 && Array.isArray(parsed.slides)) {
           return { source: "openai", data: parsed };
+        }
+      }
+    }
+
+    if (zhipuKey) {
+      const model = process.env.ZHIPU_MODEL?.trim() || "glm-4-flash";
+      const res = await fetch("https://open.bigmodel.cn/api/paas/v4/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${zhipuKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.6,
+          response_format: { type: "json_object" },
+          messages: [{ role: "user", content: prompt }],
+        }),
+        signal: AbortSignal.timeout(25_000),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const raw = json.choices?.[0]?.message?.content || "";
+        const parsed = JSON.parse(raw.replace(/^```(?:json)?|```$/g, "").trim());
+        if (Array.isArray(parsed.variants) && parsed.variants.length === 4 && Array.isArray(parsed.slides)) {
+          return { source: "zhipu", data: parsed };
         }
       }
     }

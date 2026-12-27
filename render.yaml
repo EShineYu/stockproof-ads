@@ -29,3 +29,5 @@ services:
         sync: false
       - key: ARK_API_KEY
         sync: false
+      - key: ZHIPU_API_KEY
+        sync: false
