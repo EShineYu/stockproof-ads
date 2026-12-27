@@ -32,6 +32,7 @@ import {
   hasAiSceneProvider,
   type ScenePresetKey,
 } from "../services/scene-photo.server";
+import { createRenderToken } from "../services/render-token.server";
 
 interface ProductNode {
   id: string;
@@ -56,6 +57,8 @@ interface ProductNode {
 
 interface BatchPayload {
   id: string;
+  shop: string;
+  renderSig: string;
   productId: string;
   productTitle: string;
   productImage: string | null;
@@ -70,6 +73,7 @@ interface BatchPayload {
 
 function serializeBatch(b: {
   id: string;
+  shop: string;
   productId: string;
   productTitle: string;
   productImage: string | null;
@@ -83,6 +87,8 @@ function serializeBatch(b: {
 }): BatchPayload {
   return {
     id: b.id,
+    shop: b.shop,
+    renderSig: createRenderToken(b.shop, b.id),
     productId: b.productId,
     productTitle: b.productTitle,
     productImage: b.productImage,
@@ -768,7 +774,9 @@ export default function StudioIndex() {
                     .join("; ")}`}
             </div>
             <a
-              href={`/app/render?batchId=${encodeURIComponent(activeBatch.id)}&kind=zip`}
+              href={`/render?batchId=${encodeURIComponent(activeBatch.id)}&shop=${encodeURIComponent(activeBatch.shop)}&sig=${encodeURIComponent(activeBatch.renderSig)}&kind=zip`}
+              target="_blank"
+              rel="noreferrer"
               style={{
                 padding: "8px 16px",
                 borderRadius: "8px",
@@ -807,7 +815,7 @@ export default function StudioIndex() {
                 }}
               >
                 <img
-                  src={`/app/render?batchId=${encodeURIComponent(activeBatch.id)}&kind=variant&index=${idx}&v=${renderNonce}`}
+                  src={`/render?batchId=${encodeURIComponent(activeBatch.id)}&shop=${encodeURIComponent(activeBatch.shop)}&sig=${encodeURIComponent(activeBatch.renderSig)}&kind=variant&index=${idx}&v=${renderNonce}`}
                   alt={v.label}
                   style={{ width: "100%", height: "auto", display: "block", background: "#0B0D14" }}
                 />
@@ -848,7 +856,9 @@ export default function StudioIndex() {
                         Edit Text
                       </s-button>
                       <a
-                        href={`/app/render?batchId=${encodeURIComponent(activeBatch.id)}&kind=variant&index=${idx}&download=1&v=${renderNonce}`}
+                        href={`/render?batchId=${encodeURIComponent(activeBatch.id)}&shop=${encodeURIComponent(activeBatch.shop)}&sig=${encodeURIComponent(activeBatch.renderSig)}&kind=variant&index=${idx}&download=1&v=${renderNonce}`}
+                        target="_blank"
+                        rel="noreferrer"
                         style={{ fontSize: "13px", fontWeight: 600, color: "#111827" }}
                       >
                         PNG ↓
@@ -882,7 +892,7 @@ export default function StudioIndex() {
                 }}
               >
                 <img
-                  src={`/app/render?batchId=${encodeURIComponent(activeBatch.id)}&kind=slide&index=${idx}&v=${renderNonce}`}
+                  src={`/render?batchId=${encodeURIComponent(activeBatch.id)}&shop=${encodeURIComponent(activeBatch.shop)}&sig=${encodeURIComponent(activeBatch.renderSig)}&kind=slide&index=${idx}&v=${renderNonce}`}
                   alt={s.badge}
                   style={{ width: "100%", height: "auto", display: "block", background: "#0E1016" }}
                 />
@@ -897,7 +907,9 @@ export default function StudioIndex() {
                 >
                   <strong>{s.badge}</strong>
                   <a
-                    href={`/app/render?batchId=${encodeURIComponent(activeBatch.id)}&kind=slide&index=${idx}&download=1&v=${renderNonce}`}
+                    href={`/render?batchId=${encodeURIComponent(activeBatch.id)}&shop=${encodeURIComponent(activeBatch.shop)}&sig=${encodeURIComponent(activeBatch.renderSig)}&kind=slide&index=${idx}&download=1&v=${renderNonce}`}
+                    target="_blank"
+                    rel="noreferrer"
                     style={{ color: "#111827", fontWeight: 600 }}
                   >
                     PNG ↓

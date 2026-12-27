@@ -87,23 +87,45 @@ function isAllowedImageUrl(rawUrl: string): boolean {
   }
 }
 
+function normalizeFetchableImageUrl(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl);
+    // Shopify CDN supports on-the-fly format=jpg conversion so Satori never chokes on WebP/AVIF
+    if (u.hostname.endsWith("cdn.shopify.com")) {
+      u.searchParams.set("format", "jpg");
+      if (!u.searchParams.has("width")) {
+        u.searchParams.set("width", "1080");
+      }
+      return u.toString();
+    }
+    return rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
 async function resolveRemoteImageDataUrl(imageUrl?: string | null): Promise<string | null> {
   if (!imageUrl) return null;
   if (
-    /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageUrl) &&
+    /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(imageUrl) &&
     imageUrl.length <= 8 * 1024 * 1024
   ) {
     return imageUrl;
   }
   if (!isAllowedImageUrl(imageUrl)) return null;
   try {
-    const res = await fetch(imageUrl, {
-      signal: AbortSignal.timeout(6000),
-      headers: { "User-Agent": "StockProofAds/1.0" },
+    const fetchUrl = normalizeFetchableImageUrl(imageUrl);
+    const res = await fetch(fetchUrl, {
+      signal: AbortSignal.timeout(8000),
+      headers: {
+        "User-Agent": "StockProofAds/1.0",
+        Accept: "image/jpeg,image/png,*/*;q=0.5",
+      },
     });
     if (!res.ok) return null;
     const ct = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    if (!/^image\/(png|jpeg|jpg|webp)$/.test(ct)) return null;
+    // Satori natively supports PNG & JPEG (not WebP/AVIF)
+    if (!/^image\/(png|jpeg|jpg)$/.test(ct)) return null;
     const arr = await res.arrayBuffer();
     if (arr.byteLength === 0 || arr.byteLength > 5 * 1024 * 1024) return null;
     const mime = ct === "image/jpg" ? "image/jpeg" : ct;

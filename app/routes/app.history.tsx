@@ -2,6 +2,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Form, useLoaderData } from "react-router";
 import prisma from "../db.server";
 import { authenticate } from "../shopify.server";
+import { createRenderToken } from "../services/render-token.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -19,6 +20,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       };
       return {
         id: b.id,
+        shop: b.shop,
+        renderSig: createRenderToken(b.shop, b.id),
         productId: b.productId,
         productTitle: b.productTitle,
         productImage: b.productImage,
@@ -114,7 +117,9 @@ export default function HistoryPage() {
                   </s-badge>
                   <s-link href={`/app?batchId=${encodeURIComponent(b.id)}`}>Open</s-link>
                   <a
-                    href={`/app/render?batchId=${encodeURIComponent(b.id)}&kind=zip`}
+                    href={`/render?batchId=${encodeURIComponent(b.id)}&shop=${encodeURIComponent(b.shop)}&sig=${encodeURIComponent(b.renderSig)}&kind=zip`}
+                    target="_blank"
+                    rel="noreferrer"
                     style={{
                       padding: "6px 12px",
                       borderRadius: "6px",

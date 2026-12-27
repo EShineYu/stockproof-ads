@@ -1,13 +1,13 @@
 import JSZip from "jszip";
 import type { LoaderFunctionArgs } from "react-router";
 import prisma from "../db.server";
-import { authenticate } from "../shopify.server";
 import type {
   AdCopyPack,
   AdCreativeVariant,
   AdFormat,
   CarouselSlide,
 } from "../services/creative-engine.server";
+import { verifyRenderToken } from "../services/render-token.server";
 import { renderSlidePng, renderVariantPng } from "../services/renderer.server";
 
 function safeSlug(input: string): string {
@@ -21,19 +21,20 @@ function safeSlug(input: string): string {
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
   const url = new URL(request.url);
   const batchId = url.searchParams.get("batchId") || "";
+  const shop = url.searchParams.get("shop") || "";
+  const sig = url.searchParams.get("sig") || "";
   const kind = url.searchParams.get("kind") || "variant";
   const index = Number(url.searchParams.get("index") || "0");
   const download = url.searchParams.get("download") === "1";
 
-  if (!batchId) {
-    return new Response("Missing batchId", { status: 400 });
+  if (!batchId || !shop || !sig || !verifyRenderToken(shop, batchId, sig)) {
+    return new Response("Unauthorized or expired render link", { status: 403 });
   }
 
   const batch = await prisma.creativeBatch.findFirst({
-    where: { id: batchId, shop: session.shop },
+    where: { id: batchId, shop },
   });
   if (!batch) {
     return new Response("Creative batch not found", { status: 404 });
@@ -45,7 +46,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const variants = JSON.parse(batch.variantsJson) as AdCreativeVariant[];
   const slides = JSON.parse(batch.slidesJson) as CarouselSlide[];
   const adCopy = JSON.parse(batch.adCopyJson) as AdCopyPack;
-  const brand = session.shop.replace(/\.myshopify\.com$/i, "").toUpperCase();
+  const brand = shop.replace(/\.myshopify\.com$/i, "").toUpperCase();
   const slug = safeSlug(batch.productTitle);
 
   if (kind === "zip") {
@@ -78,7 +79,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ]);
 
     variantBuffers.forEach((buf, idx) => {
-      adsFolder?.file(`${slug}-ad-${idx + 1}-${variants[idx]?.layout || "card"}.png`, buf);
+      adsFolder?.file(
+        `${slug}-ad-${idx + 1}-${variants[idx]?.layout || "card"}.png`,
+        buf,
+      );
     });
     slideBuffers.forEach((buf, idx) => {
       slidesFolder?.file(`${slug}-slide-${idx + 1}.png`, buf);
@@ -129,9 +133,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       headers: {
         "Content-Type": "image/png",
         ...(download
-          ? { "Content-Disposition": `attachment; filename="${slug}-slide-${index + 1}.png"` }
+          ? {
+              "Content-Disposition": `attachment; filename="${slug}-slide-${index + 1}.png"`,
+            }
           : {}),
-        "Cache-Control": "private, max-age=30",
+        "Cache-Control": "private, max-age=60",
       },
     });
   }
@@ -150,9 +156,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     headers: {
       "Content-Type": "image/png",
       ...(download
-        ? { "Content-Disposition": `attachment; filename="${slug}-ad-${index + 1}.png"` }
+        ? {
+            "Content-Disposition": `attachment; filename="${slug}-ad-${index + 1}.png"`,
+          }
         : {}),
-      "Cache-Control": "private, max-age=30",
+      "Cache-Control": "private, max-age=60",
     },
   });
 };
