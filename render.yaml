@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: stockproof-ads
+    runtime: docker
+    plan: starter
+    healthCheckPath: /privacy
+    disk:
+      name: stockproof-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: DATABASE_URL
+        value: file:/data/prod.sqlite
+      - key: SCOPES
+        value: read_products
+      - key: SHOPIFY_API_KEY
+        value: 112795d8a129342f37575a43d062f671
+      - key: SHOPIFY_API_SECRET
+        sync: false
+      - key: SHOPIFY_APP_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ARK_API_KEY
+        sync: false
